@@ -10,9 +10,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://xposed.info") }
     }
 }
 rootProject.name = "iosdock"
 include(":app")
-
