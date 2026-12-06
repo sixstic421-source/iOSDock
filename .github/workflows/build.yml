@@ -11,11 +11,111 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate Clean Manifest
+      - name: Generate Clean Module Files
         run: |
+          rm -rf app/src/main/java/*
+          mkdir -p app/src/main/java/com/custom/iosdock
+          mkdir -p app/src/main/assets
           mkdir -p app/src/main/res/values
+
+          echo "com.custom.iosdock.XposedInit" > app/src/main/assets/xposed_init
+
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iaU9TIERvY2siIGFuZHJvaWQ6aGFzQ29kZT0idHJ1ZSI+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1vZHVsZSIgYW5kcm9pZDp2YWx1ZT0idHJ1ZSIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2VkZGVzY3JpcHRpb24iIGFuZHJvaWQ6dmFsdWU9ImlPUyBTdHlsZSBEb2NrIiAvPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtaW52ZXJzaW9uIiBhbmRyb2lkOnZhbHVlPSI4MiIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2Vkc2NvcGUiIGFuZHJvaWQ6cmVzb3VyY2U9IkBhcnJheS94cG9zZWRfc2NvcGUiIC8+CiAgICA8L2FwcGxpY2F0aW9uPgo8L21hbmlmZXN0Pgo=" | base64 -d > app/src/main/AndroidManifest.xml
+
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHJpbmctYXJyYXkgbmFtZT0ieHBvc2VkX3Njb3BlIj4KICAgICAgICA8aXRlbT5jb20uYW5kcm9pZC5sYXVuY2hlcjM8L2l0ZW0+CiAgICAgICAgPGl0ZW0+b3JnLmxpbmVhZ2Vvcy50cmVidWNoZXQ8L2l0ZW0+CiAgICA8L3N0cmluZy1hcnJheT4KPC9yZXNvdXJjZXM+Cg==" | base64 -d > app/src/main/res/values/arrays.xml
+
+          cat << 'EOF' > app/src/main/java/com/custom/iosdock/XposedInit.java
+          package com.custom.iosdock;
+
+          import android.content.res.Configuration;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.RectF;
+          import android.util.TypedValue;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import de.robv.android.xposed.IXposedHookLoadPackage;
+          import de.robv.android.xposed.XC_MethodHook;
+          import de.robv.android.xposed.XposedBridge;
+          import de.robv.android.xposed.XposedHelpers;
+          import de.robv.android.xposed.callbacks.XC_LoadPackage;
+
+          public class XposedInit implements IXposedHookLoadPackage {
+
+              @Override
+              public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
+                  if (!"com.android.launcher3".equals(lpparam.packageName) &&
+                      !"org.lineageos.trebuchet".equals(lpparam.packageName)) {
+                      return;
+                  }
+
+                  XposedBridge.log("iOSDock: loaded in " + lpparam.packageName);
+
+                  final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  fillPaint.setStyle(Paint.Style.FILL);
+
+                  final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  strokePaint.setStyle(Paint.Style.STROKE);
+
+                  final RectF dockRect = new RectF();
+
+                  Class<?> cellLayoutClass = XposedHelpers.findClass(
+                      "com.android.launcher3.CellLayout",
+                      lpparam.classLoader
+                  );
+
+                  XposedHelpers.findAndHookMethod(
+                      cellLayoutClass,
+                      "dispatchDraw",
+                      Canvas.class,
+                      new XC_MethodHook() {
+                          @Override
+                          protected void beforeHookedMethod(MethodHookParam param) {
+                              ViewGroup vg = (ViewGroup) param.thisObject;
+                              if (!"com.android.launcher3.Hotseat".equals(vg.getClass().getName())) return;
+                              if (vg.getChildCount() == 0) return;
+
+                              Canvas canvas = (Canvas) param.args[0];
+                              View icons = vg.getChildAt(0);
+                              if (icons.getWidth() <= 0 || icons.getHeight() <= 0) return;
+
+                              boolean isDark = (vg.getContext().getResources().getConfiguration().uiMode
+                                  & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+                              fillPaint.setColor(isDark ? Color.parseColor("#66252528") : Color.parseColor("#66F2F2F7"));
+                              strokePaint.setStrokeWidth(dpToPx(vg, 0.75f));
+                              strokePaint.setColor(isDark ? Color.parseColor("#2EFFFFFF") : Color.parseColor("#40FFFFFF"));
+
+                              float padH = dpToPx(vg, 8f);
+                              float padV = dpToPx(vg, 6f);
+                              float sideMargin = dpToPx(vg, 12f);
+                              float radius = dpToPx(vg, 26f);
+
+                              float left = Math.max(sideMargin, icons.getLeft() - padH);
+                              float right = Math.min(vg.getWidth() - sideMargin, icons.getRight() + padH);
+                              float top = Math.max(0f, icons.getTop() - padV);
+                              float bottom = Math.min(vg.getHeight(), icons.getBottom() + padV);
+
+                              if (right <= left || bottom <= top) return;
+
+                              dockRect.set(left, top, right, bottom);
+                              canvas.drawRoundRect(dockRect, radius, radius, fillPaint);
+                              canvas.drawRoundRect(dockRect, radius, radius, strokePaint);
+                          }
+                      }
+                  );
+              }
+
+              private float dpToPx(View view, float dp) {
+                  return TypedValue.applyDimension(
+                      TypedValue.COMPLEX_UNIT_DIP,
+                      dp,
+                      view.getResources().getDisplayMetrics()
+                  );
+              }
+          }
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
