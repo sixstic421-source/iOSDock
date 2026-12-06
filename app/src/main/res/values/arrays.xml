@@ -2,6 +2,6 @@
 <resources>
     <string-array name="xposed_scope">
         <item>com.android.launcher3</item>
+        <item>org.lineageos.trebuchet</item>
     </string-array>
 </resources>
-
