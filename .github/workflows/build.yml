@@ -13,31 +13,9 @@ jobs:
 
       - name: Generate Clean Manifest
         run: |
-          python3 -c '
-          import os
-          os.makedirs("app/src/main/res/values", exist_ok=True)
-          ns = "http" + "://https://android.com"
-          manifest = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="{ns}">
-              <application android:label="iOS Dock" android:hasCode="true">
-                  <meta-data android:name="xposedmodule" android:value="true" />
-                  <meta-data android:name="xposeddescription" android:value="iOS Style Dock" />
-                  <meta-data android:name="xposedminversion" android:value="82" />
-                  <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
-              </application>
-          </manifest>
-          """
-          arrays = """<?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string-array name="xposed_scope">
-                  <item>com.android.launcher3</item>
-                  <item>org.lineageos.trebuchet</item>
-              </string-array>
-          </resources>
-          """
-          open("app/src/main/AndroidManifest.xml", "w").write(manifest)
-          open("app/src/main/res/values/arrays.xml", "w").write(arrays)
-          '
+          mkdir -p app/src/main/res/values
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iaU9TIERvY2siIGFuZHJvaWQ6aGFzQ29kZT0idHJ1ZSI+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1vZHVsZSIgYW5kcm9pZDp2YWx1ZT0idHJ1ZSIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2VkZGVzY3JpcHRpb24iIGFuZHJvaWQ6dmFsdWU9ImlPUyBTdHlsZSBEb2NrIiAvPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtaW52ZXJzaW9uIiBhbmRyb2lkOnZhbHVlPSI4MiIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2Vkc2NvcGUiIGFuZHJvaWQ6cmVzb3VyY2U9IkBhcnJheS94cG9zZWRfc2NvcGUiIC8+CiAgICA8L2FwcGxpY2F0aW9uPgo8L21hbmlmZXN0Pgo=" | base64 -d > app/src/main/AndroidManifest.xml
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHJpbmctYXJyYXkgbmFtZT0ieHBvc2VkX3Njb3BlIj4KICAgICAgICA8aXRlbT5jb20uYW5kcm9pZC5sYXVuY2hlcjM8L2l0ZW0+CiAgICAgICAgPGl0ZW0+b3JnLmxpbmVhZ2Vvcy50cmVidWNoZXQ8L2l0ZW0+CiAgICA8L3N0cmluZy1hcnJheT4KPC9yZXNvdXJjZXM+Cg==" | base64 -d > app/src/main/res/values/arrays.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
