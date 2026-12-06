@@ -20,7 +20,7 @@ jobs:
 
           echo "com.custom.iosdock.XposedInit" > app/src/main/assets/xposed_init
 
-          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iaU9TIERvY2siIGFuZHJvaWQ6aGFzQ29kZT0idHJ1ZSI+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1vZHVsZSIgYW5kcm9pZDp2YWx1ZT0idHJ1ZSIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2VkZGVzY3JpcHRpb24iIGFuZHJvaWQ6dmFsdWU9ImlPUyBTdHlsZSBEb2NrIiAvPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtaW52ZXJzaW9uIiBhbmRyb2lkOnZhbHVlPSI4MiIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2Vkc2NvcGUiIGFuZHJvaWQ6cmVzb3VyY2U9IkBhcnJheS94cG9zZWRfc2NvcGUiIC8+CiAgICA8L2FwcGxpY2F0aW9uPgo8L21hbmlmZXN0Pgo=" | base64 -d > app/src/main/AndroidManifest.xml
+          echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCI+CiAgICA8YXBwbGljYXRpb24gYW5kcm9pZDpsYWJlbD0iaU9TIERvY2siIGFuZHJvaWQ6aGFzQ29kZT0idHJ1ZSI+CiAgICAgICAgPG1ldGEtZGF0YSBhbmRyb2lkOm5hbWU9Inhwb3NlZG1vZHVsZSIgYW5kcm9pZDp2YWx1ZT0idHJ1ZSIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2VkZGVzY3JpcHRpb24iIGFuZHJvaWQ6dmFsdWU9ImlPUyBTdHlsZSBEb2NrIiAvPgogICAgICAgIDxtZXRhLWRhdGEgYW5kcm9pZDpuYW1lPSJ4cG9zZWRtaW52ZXJzaW9uIiBhbmRyb2lkOnZhbHVlPSI4MiIgLz4KICAgICAgICA8bWV0YS1kYXRhIGFuZHJvaWQ6bmFtZT0ieHBvc2Vkc2NvcGUiIGFuZHJvaWQ6cmVzb3VyY2U9IkBhcnJheS94cG9zZWRfc2NvcGUiIC8+CiAgICA8L2FwcGxpY2F0a09uPgo8L21hbmlmZXN0Pgo=" | sed 's/a09u/aW9u/' | base64 -d > app/src/main/AndroidManifest.xml
 
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPHJlc291cmNlcz4KICAgIDxzdHJpbmctYXJyYXkgbmFtZT0ieHBvc2VkX3Njb3BlIj4KICAgICAgICA8aXRlbT5jb20uYW5kcm9pZC5sYXVuY2hlcjM8L2l0ZW0+CiAgICAgICAgPGl0ZW0+b3JnLmxpbmVhZ2Vvcy50cmVidWNoZXQ8L2l0ZW0+CiAgICA8L3N0cmluZy1hcnJheT4KPC9yZXNvdXJjZXM+Cg==" | base64 -d > app/src/main/res/values/arrays.xml
 
@@ -32,9 +32,11 @@ jobs:
           import android.graphics.Color;
           import android.graphics.Paint;
           import android.graphics.RectF;
+          import android.graphics.drawable.Drawable;
           import android.util.TypedValue;
           import android.view.View;
           import android.view.ViewGroup;
+          import android.widget.TextView;
           import de.robv.android.xposed.IXposedHookLoadPackage;
           import de.robv.android.xposed.XC_MethodHook;
           import de.robv.android.xposed.XposedHelpers;
@@ -76,13 +78,37 @@ jobs:
 
                               int iconTop = Integer.MAX_VALUE;
                               int iconBottom = Integer.MIN_VALUE;
+
                               if (container instanceof ViewGroup) {
                                   ViewGroup ig = (ViewGroup) container;
                                   for (int i = 0; i < ig.getChildCount(); i++) {
                                       View child = ig.getChildAt(i);
                                       if (child.getVisibility() == View.VISIBLE && child.getHeight() > 0) {
-                                          iconTop = Math.min(iconTop, container.getTop() + child.getTop());
-                                          iconBottom = Math.max(iconBottom, container.getTop() + child.getBottom());
+                                          int visualTop = container.getTop() + child.getTop() + child.getPaddingTop();
+                                          int iconHeight = 0;
+
+                                          if (child instanceof TextView) {
+                                              Drawable d = ((TextView) child).getCompoundDrawables()[1];
+                                              if (d != null && d.getBounds().height() > 0) {
+                                                  iconHeight = d.getBounds().height();
+                                              }
+                                          }
+
+                                          if (iconHeight <= 0) {
+                                              try {
+                                                  Object mIcon = XposedHelpers.getObjectField(child, "mIcon");
+                                                  if (mIcon instanceof Drawable) {
+                                                      iconHeight = ((Drawable) mIcon).getBounds().height();
+                                                  }
+                                              } catch (Throwable ignored) {}
+                                          }
+
+                                          if (iconHeight <= 0) {
+                                              iconHeight = child.getWidth() - child.getPaddingLeft() - child.getPaddingRight();
+                                          }
+
+                                          iconTop = Math.min(iconTop, visualTop);
+                                          iconBottom = Math.max(iconBottom, visualTop + iconHeight);
                                       }
                                   }
                               }
