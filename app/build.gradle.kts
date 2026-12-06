@@ -25,5 +25,6 @@ android {
 }
 
 dependencies {
-    compileOnly("com.github.rovo89:XposedBridge:art-82")
+    compileOnly("top.canyie.pine:xposed:0.2.0")
 }
+
