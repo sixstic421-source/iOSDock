@@ -25,5 +25,5 @@ android {
 }
 
 dependencies {
-    compileOnly("io.github.libxposed:legacy-api:100")
+    compileOnly("com.github.rovo89:XposedBridge:art-82")
 }
